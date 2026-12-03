@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shad'Owl — Chargement du musée</title>
+  <style>
+    :root {
+      --bg-deep: #070a12;
+      --bg-mid: #0e1420;
+      --ink: #e6ebf5;
+      --ink-soft: rgba(230, 235, 245, 0.45);
+      --accent: #8fb8ff;
+      --accent-2: #b9a6ff;
+      --line: rgba(143, 184, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 60% 50% at 50% 45%, var(--bg-mid) 0%, var(--bg-deep) 70%);
+      color: var(--ink);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-weight: 300;
+    }
+
+    /* Halo très doux qui respire derrière le loader */
+    .halo {
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(143, 184, 255, 0.10) 0%, transparent 65%);
+      animation: breathe 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Quelques points lumineux fixes, discrets */
+    .stars { position: fixed; inset: 0; pointer-events: none; }
+    .stars span {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: var(--ink);
+      opacity: 0.25;
+      animation: twinkle 5s ease-in-out infinite;
+    }
+
+    .loader-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 36px;
+    }
+
+    /* Icône de chargement : deux orbites lentes, comme un œil qui s'ouvre */
+    .loader {
+      position: relative;
+      width: 240px;
+      height: 240px;
+    }
+
+    /* Shad'Owl au centre, qui flotte doucement */
+    .owl {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 148px;
+      height: 196px;
+      transform: translate(-50%, -50%);
+      animation: float 5s ease-in-out infinite;
+    }
+
+    /* Les sprites sont empilés ; seul celui marqué .on est visible */
+    .owl img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .owl img.on { opacity: 1; }
+
+    .ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+    }
+
+    .orbit {
+      position: absolute;
+      inset: 0;
+      animation: spin 3.2s linear infinite;
+    }
+
+    .orbit.slow {
+      animation-duration: 7s;
+      animation-direction: reverse;
+    }
+
+    .orbit::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      margin-left: -3px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px 2px rgba(143, 184, 255, 0.7);
+    }
+
+    .orbit.slow::before {
+      top: auto;
+      bottom: -2px;
+      width: 4px;
+      height: 4px;
+      margin-left: -2px;
+      background: #e8b84a;
+      box-shadow: 0 0 10px 2px rgba(232, 184, 74, 0.6);
+    }
+
+    /* Arc lumineux qui suit le point extérieur */
+    .arc {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(143, 184, 255, 0.35) 70deg, transparent 72deg);
+      -webkit-mask: radial-gradient(circle, transparent 119px, #000 119.5px, #000 120px, transparent 120.5px);
+              mask: radial-gradient(circle, transparent 119px, #000 119.5px, #000 120px, transparent 120.5px);
+      animation: spin 3.2s linear infinite;
+      transform-origin: center;
+      rotate: -70deg;
+    }
+
+    .label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .title {
+      font-size: 15px;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .dots span {
+      animation: fade 1.8s ease-in-out infinite;
+      opacity: 0.2;
+    }
+    .dots span:nth-child(2) { animation-delay: 0.3s; }
+    .dots span:nth-child(3) { animation-delay: 0.6s; }
+
+    .progress {
+      width: 160px;
+      height: 1px;
+      background: var(--line);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 40%;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: slide 2.6s ease-in-out infinite;
+    }
+
+    .sub {
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    @keyframes spin    { to { transform: rotate(360deg); } }
+    @keyframes breathe { 0%, 100% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.05); opacity: 1; } }
+    @keyframes float   { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 6px)); } }
+    @keyframes fade    { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+    @keyframes slide   { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+    @keyframes twinkle { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.4; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 12s !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="halo" aria-hidden="true"></div>
+
+  <div class="stars" aria-hidden="true">
+    <span style="top:12%; left:18%; animation-delay:0s"></span>
+    <span style="top:22%; left:78%; animation-delay:1.2s"></span>
+    <span style="top:68%; left:12%; animation-delay:2.1s"></span>
+    <span style="top:80%; left:70%; animation-delay:0.6s"></span>
+    <span style="top:40%; left:88%; animation-delay:3s"></span>
+    <span style="top:88%; left:40%; animation-delay:1.8s"></span>
+    <span style="top:8%;  left:52%; animation-delay:2.6s"></span>
+  </div>
+
+  <main class="loader-wrap" role="status" aria-live="polite" aria-label="Chargement du musée">
+    <div class="loader" aria-hidden="true">
+      <div class="ring"></div>
+      <div class="arc"></div>
+      <div class="orbit"></div>
+      <div class="orbit slow"></div>
+      <div class="owl">
+        <img class="on" data-pose="idle"  src="assets/shadowl.png"            alt="" draggable="false">
+        <img data-pose="blink" src="assets/shadowl-blink.png"      alt="" draggable="false">
+        <img data-pose="left"  src="assets/shadowl-look-left.png"  alt="" draggable="false">
+        <img data-pose="right" src="assets/shadowl-look-right.png" alt="" draggable="false">
+      </div>
+    </div>
+
+    <div class="label">
+      <p class="title">Chargement du musée<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+      <div class="progress" aria-hidden="true"></div>
+      <p class="sub">Shad'Owl prépare la visite</p>
+    </div>
+  </main>
+
+  <script>
+    // Petite vie de Shad'Owl : clignements réguliers, et de temps en temps un regard à gauche / à droite.
+    (() => {
+      const poses = {};
+      document.querySelectorAll('.owl img').forEach(img => { poses[img.dataset.pose] = img; });
+      const show = name => Object.entries(poses).forEach(([k, img]) => img.classList.toggle('on', k === name));
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      async function blink(times = 1) {
+        for (let i = 0; i < times; i++) {
+          show('blink'); await wait(130);
+          show('idle');  await wait(160);
+        }
+      }
+
+      async function lookAround() {
+        const first = Math.random() < 0.5 ? 'left' : 'right';
+        const second = first === 'left' ? 'right' : 'left';
+        show(first);  await wait(rand(700, 1100));
+        show('idle'); await wait(250);
+        show(second); await wait(rand(700, 1100));
+        show('idle');
+      }
+
+      async function life() {
+        await wait(900);
+        while (true) {
+          await wait(rand(calm ? 5000 : 2200, calm ? 8000 : 4200));
+          const roll = Math.random();
+          if (roll < 0.30) await lookAround();
+          else if (roll < 0.45) await blink(2);
+          else await blink(1);
+        }
+      }
+      life();
+    })();
+  </script>
+</body>
+</html>
