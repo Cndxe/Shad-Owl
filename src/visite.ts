@@ -45,13 +45,14 @@ function diffuser(type: EvenementVisite["type"]): EtatVisite {
   return etat;
 }
 
-export function lancerVisite(filtres: Filtres, titreVisite?: string): EtatVisite {
+/** `departId` : commencer la visite directement sur cette invention (ex. "montre-moi l'iPhone"). */
+export function lancerVisite(filtres: Filtres, titreVisite?: string, departId?: string): EtatVisite {
   const trouvees = rechercherInventions(filtres);
   if (trouvees.length === 0) {
     throw new Error("Aucune invention ne correspond à ces critères : la visite n'a pas été lancée.");
   }
   etapes = trouvees;
-  index = 0;
+  index = departId ? Math.max(0, trouvees.findIndex((i) => i.id === departId)) : 0;
   active = true;
   titre = titreVisite?.trim() || "Visite guidée par Shad'Owl";
   return diffuser("visite_lancee");

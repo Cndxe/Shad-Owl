@@ -2,7 +2,9 @@
 // Les descriptions sont importantes : c'est ce que lit l'IA pour décider quel outil utiliser.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { rechercherInventions, detailsInvention, listerCategories, ANNEE_MIN, ANNEE_MAX } from "./inventions.js";
+import { rechercherInventions, detailsInvention, listerCategories, CATEGORIES, ANNEE_MIN, ANNEE_MAX } from "./inventions.js";
+
+const NOMS_CATEGORIES = CATEGORIES.map((c) => c.nom).join(", ");
 import { lancerVisite, piloterVisite, etatVisite } from "./visite.js";
 
 const json = (valeur: unknown) => ({
@@ -20,8 +22,11 @@ export function creerServeurMcp(): McpServer {
         "1) Ne parle que des inventions du musée : cherche-les avec rechercher_inventions, jamais de mémoire. " +
         "2) Pour toute demande de visite, appelle lancer_visite ; pour avancer, reculer ou aller à une invention, appelle piloter_visite. " +
         "Ne dis jamais 'on passe à la salle suivante' sans avoir appelé l'outil. " +
+        "Si le visiteur nomme une invention précise : si elle fait partie de la visite en cours (etat_visite), " +
+        "utilise piloter_visite avec aller_a ; sinon lance une visite de cette seule invention (lancer_visite avec nom = son id). " +
         "3) Raconte l'invention renvoyée par l'outil, avec sa description du musée. " +
-        "4) Les inventions à partir de 2026 sont imaginées : présente-les comme des inventions du futur.",
+        "4) Les inventions marquées fictive = true (de 2026 à 2046) sont imaginées : présente-les comme des inventions du futur ; " +
+        "celles de 2006 à 2026 avec fictive = false sont réelles. L'année 2026 contient les deux.",
     }
   );
 
@@ -31,14 +36,15 @@ export function creerServeurMcp(): McpServer {
       title: "Rechercher des inventions",
       description:
         "Cherche des inventions positives de l'humanité dans le musée, qui couvre uniquement les années 2006 à 2046. " +
-        "Les inventions de 2006 à 2025 sont réelles ; celles à partir de 2026 sont imaginées (champ fictive = true) : " +
-        "présente-les toujours comme des inventions du futur. Tous les filtres sont optionnels et se combinent : " +
-        "par nom (ex. 'vaccin'), par année exacte, par catégorie (voir lister_categories), par période (année de début et/ou de fin), " +
+        "Les inventions de 2006 à 2026 sont réelles (fictive = false) ; celles de 2026 à 2046 sont imaginées (fictive = true) : " +
+        "présente toujours ces dernières comme des inventions du futur. Une année peut contenir plusieurs inventions. " +
+        "Tous les filtres sont optionnels et se combinent : par nom (ex. 'vaccin'), par année exacte, " +
+        `par catégorie (${NOMS_CATEGORIES} ; 'IA' ou 'robots' marchent aussi), par période (année de début et/ou de fin), ` +
         "ou réelles / imaginées. Renvoie la liste triée de la plus ancienne à la plus récente.",
       inputSchema: {
-        nom: z.string().optional().describe("Mot du nom de l'invention, ex. 'imprimerie'"),
+        nom: z.string().optional().describe("Mot du nom de l'invention, ex. 'vaccin', 'robot', 'AlphaGo'"),
         annee: z.number().int().min(ANNEE_MIN).max(ANNEE_MAX).optional().describe("Année exacte entre 2006 et 2046, ex. 2020"),
-        categorie: z.string().optional().describe("Catégorie exacte, ex. 'Santé'"),
+        categorie: z.string().optional().describe(`Catégorie : ${NOMS_CATEGORIES}`),
         periode_debut: z.number().int().optional().describe("Première année de la période (incluse), ex. 2006"),
         periode_fin: z.number().int().optional().describe("Dernière année de la période (incluse), ex. 2046"),
         fictive: z.boolean().optional().describe("true = seulement les inventions imaginées du futur, false = seulement les réelles"),
@@ -60,7 +66,7 @@ export function creerServeurMcp(): McpServer {
         "Donne la fiche complète d'une invention (nom, année, catégorie, réelle ou imaginée, description, image) à partir de son id, " +
         "obtenu avec rechercher_inventions. C'est ce que Shad'Owl raconte pendant la visite.",
       inputSchema: {
-        id: z.string().describe("Identifiant de l'invention, ex. 'penicilline'"),
+        id: z.string().describe("Identifiant de l'invention, ex. 'vaccins-arn'"),
       },
     },
     async ({ id }) => {
@@ -77,8 +83,8 @@ export function creerServeurMcp(): McpServer {
     {
       title: "Lister les catégories",
       description:
-        "Liste les catégories du musée avec le nombre d'inventions dans chacune. " +
-        "Utile pour comprendre une demande floue comme 'les trucs médicaux' (-> Santé) ou 'le climat' (-> Environnement).",
+        "Liste les catégories du musée avec, pour chacune, le nombre d'inventions réelles et imaginées et les mots qui y mènent. " +
+        "Utile pour comprendre une demande floue comme 'les trucs médicaux' (-> Santé) ou 'les robots' (-> Robotique).",
       inputSchema: {},
     },
     async () => json(listerCategories())
@@ -103,11 +109,17 @@ export function creerServeurMcp(): McpServer {
         periode_debut: z.number().int().optional(),
         periode_fin: z.number().int().optional(),
         fictive: z.boolean().optional(),
+        commencer_par: z
+          .string()
+          .optional()
+          .describe("Id d'une invention par laquelle commencer (ex. le visiteur demande une invention précise : lance la visite sans filtre et commence par elle)"),
       },
     },
-    async ({ titre, nom, annee, categorie, periode_debut, periode_fin, fictive }) => {
+    async ({ titre, nom, annee, categorie, periode_debut, periode_fin, fictive, commencer_par }) => {
       try {
-        return json(lancerVisite({ nom, annee, categorie, periodeDebut: periode_debut, periodeFin: periode_fin, fictive }, titre));
+        return json(
+          lancerVisite({ nom, annee, categorie, periodeDebut: periode_debut, periodeFin: periode_fin, fictive }, titre, commencer_par)
+        );
       } catch (e) {
         return { ...json({ erreur: (e as Error).message }), isError: true };
       }

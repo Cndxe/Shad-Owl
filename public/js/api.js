@@ -39,7 +39,8 @@ export const api = {
   etatVisite: () => requete("/api/visite"),
 
   /** filtres : { nom, annee, categorie, periodeDebut, periodeFin, fictive } */
-  lancerVisite: (filtres, titre) => requete("/api/visite/lancer", { method: "POST", body: { filtres, titre } }),
+  /** depart (optionnel) : id de l'invention par laquelle commencer */
+  lancerVisite: (filtres, titre, depart) => requete("/api/visite/lancer", { method: "POST", body: { filtres, titre, depart } }),
 
   /** action : "suivant" | "precedent" | "aller_a" | "terminer" */
   piloterVisite: (action, id) => requete("/api/visite/piloter", { method: "POST", body: { action, id } }),

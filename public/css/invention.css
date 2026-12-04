@@ -41,7 +41,15 @@
 .cartel.change > :nth-child(2) { animation-delay: .05s; }
 .cartel.change > :nth-child(3) { animation-delay: .1s; }
 .cartel.change > :nth-child(4) { animation-delay: .15s; }
+.cartel.change > :nth-child(5) { animation-delay: .2s; }
 
+.cartel-image {
+  display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 24vh;
+  margin-bottom: 18px; border-radius: 14px;
+  object-fit: cover; background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+.cartel-image[hidden] { display: none; }
 .cartel-etiquettes { display: flex; flex-wrap: wrap; gap: 8px; }
 .cartel-categorie, .cartel-futur {
   padding: 5px 12px; border-radius: 999px;
@@ -118,6 +126,7 @@ body.ecoute .guide-halo, body.parle .guide-halo { opacity: 1; animation: pouls 1
 
 /* ---------------- Petits écrans ---------------- */
 @media (max-width: 900px) {
+  .cartel-image { display: none; }
   .cartel { left: 16px; right: 16px; top: auto; bottom: 96px; transform: none; width: auto; padding: 20px 22px; }
   .cartel-description { font-size: 14px; }
   .guide { bottom: auto; top: 96px; width: 80px; }

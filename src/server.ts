@@ -70,7 +70,8 @@ app.post("/api/visite/lancer", (req, res) => {
   };
   const titre = typeof req.body?.titre === "string" ? req.body.titre.slice(0, 80) : undefined;
   try {
-    res.json(lancerVisite(filtres, titre));
+    const depart = typeof req.body?.depart === "string" ? req.body.depart.slice(0, 80) : undefined;
+    res.json(lancerVisite(filtres, titre, depart));
   } catch (e) {
     res.status(400).json({ erreur: (e as Error).message });
   }
@@ -157,7 +158,7 @@ app.post("/api/assistant", async (req, res) => {
     return;
   }
   try {
-    res.json({ reponse: await repondre(texte, session, PORT) });
+    res.json(await repondre(texte, session, PORT)); // { reponse, visite }
   } catch (e) {
     const err = e as Error & { statut?: number; detail?: string };
     if (err.statut !== 503) console.error("Assistant :", err.message, err.detail ?? "");

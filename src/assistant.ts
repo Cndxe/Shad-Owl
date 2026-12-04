@@ -35,8 +35,12 @@ const SYSTEME = () => `${consignesMcp}
 Tu parles à un visiteur via le site du musée. Ta réponse est affichée dans une bulle et souvent lue à voix haute :
 - réponds en français, en 1 à 3 phrases courtes, sans markdown, sans liste, sans émoji ;
 - commence volontiers par « Hou hou ! », sans en abuser ;
-- quand tu lances ou pilotes la visite, l'écran présente déjà l'invention (nom, année, description) :
-  dis seulement une courte phrase d'accroche, ne répète pas la description ;
+- quand tu lances ou pilotes la visite, le site présente ensuite lui-même l'invention à voix haute
+  (nom, année, description) : réponds seulement par une très courte introduction (moins de 12 mots,
+  ex. « C'est parti pour la santé : onze inventions. »), voire rien, et ne répète jamais la description ;
+- demande « par invention » : la visite ne contient QUE cette invention (lancer_visite avec nom = son id),
+  sauf si elle fait partie de la visite en cours (alors piloter_visite aller_a) ;
+- hors de 2006-2046 (ex. 1928), explique gentiment que le musée couvre 2006 à 2046 ;
 - si la demande sort du musée, ramène gentiment la conversation vers les inventions.`;
 
 async function appelerClaude(cle: string, messages: Message[]) {
@@ -59,7 +63,7 @@ async function appelerClaude(cle: string, messages: Message[]) {
 }
 
 /** Répond à une phrase du visiteur. `session` = identifiant de conversation fourni par la page. */
-export async function repondre(texte: string, session: string, port: number): Promise<string> {
+export async function repondre(texte: string, session: string, port: number): Promise<{ reponse: string; visite: boolean }> {
   const cle = process.env.ANTHROPIC_API_KEY?.trim();
   if (!cle) throw Object.assign(new Error("Clé API Claude absente."), { statut: 503 });
 
@@ -72,6 +76,7 @@ export async function repondre(texte: string, session: string, port: number): Pr
   }
 
   const historique = conversations.get(session) ?? [];
+  let visiteModifiee = false; // la visite a-t-elle changé (lancée, avancée) pendant cette demande ?
   const messages: Message[] = [...historique, { role: "user", content: texte }];
 
   for (let tour = 0; tour < MAX_TOURS; tour++) {
@@ -92,7 +97,7 @@ export async function repondre(texte: string, session: string, port: number): Pr
         [...historique, { role: "user" as const, content: texte }, { role: "assistant" as const, content: final }].slice(-MAX_HISTORIQUE)
       );
       if (conversations.size > 200) conversations.delete(conversations.keys().next().value!);
-      return final;
+      return { reponse: final, visite: visiteModifiee };
     }
 
     // Exécuter chaque outil demandé via le MCP, puis renvoyer les résultats à Claude
@@ -104,11 +109,15 @@ export async function repondre(texte: string, session: string, port: number): Pr
           .map((c) => (c.type === "text" ? c.text : ""))
           .join("\n");
         resultats.push({ type: "tool_result", tool_use_id: appel.id, content: contenu, is_error: Boolean(res.isError) });
+        const action = (appel.input as { action?: string } | undefined)?.action;
+        if (!res.isError && (appel.name === "lancer_visite" || (appel.name === "piloter_visite" && action !== "terminer"))) {
+          visiteModifiee = true;
+        }
       } catch (e) {
         resultats.push({ type: "tool_result", tool_use_id: appel.id, content: (e as Error).message, is_error: true });
       }
     }
     messages.push({ role: "user", content: resultats });
   }
-  return "Hou hou… je me suis un peu perdu dans les couloirs. Pouvez-vous reformuler ?";
+  return { reponse: "Je me suis un peu perdu dans les couloirs. Pouvez-vous reformuler ?", visite: visiteModifiee };
 }

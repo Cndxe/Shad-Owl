@@ -5,6 +5,7 @@ import { voix } from "../voix.js";
 import { dire } from "../ui/chouette.js";
 import { initialiserFiltres } from "../ui/filtres.js";
 import { traiterDemande, ecouterEtTraiter } from "../ui/dialogue.js";
+import { annoncer } from "../ui/conversation.js";
 
 let initialise = false;
 
@@ -33,11 +34,12 @@ export const sceneAccueil = {
 
     // Filtres rapides : on lance directement la visite
     const lancer = async (filtres, titre) => {
+      annoncer(`C'est parti : ${titre.charAt(0).toLowerCase() + titre.slice(1)}.`); // dit avec la 1re invention
       try {
-        const etat = await api.lancerVisite(filtres, titre);
-        dire(`Hou hou ! Suivez-moi, ${etat.total} ${etat.total > 1 ? "inventions" : "invention"} au programme.`);
+        await api.lancerVisite(filtres, titre);
       } catch (e) {
-        dire(`Hou hou… ${e.message}`);
+        annoncer("");
+        dire(e.message);
       }
     };
     initialiserFiltres(lancer);
