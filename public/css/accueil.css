@@ -183,3 +183,13 @@ body.ecoute .micro-cercle { animation: micro-ecoute 1.4s ease-in-out infinite; b
 @media (prefers-reduced-motion: reduce) {
   body.pret .accueil-contenu > *, .panneau-filtre { animation: none !important; }
 }
+/* ---------------- Lien CGU (discret, en bas à droite) ---------------- */
+.lien-cgu {
+  position: absolute; right: clamp(16px, 2vw, 32px); bottom: clamp(14px, 2vh, 26px); z-index: 5;
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  font-size: 12px; letter-spacing: .08em; color: var(--texte-doux); text-decoration: none;
+  border: 1px solid var(--verre-bord); border-radius: 999px; background: rgba(13, 16, 32, .35);
+  backdrop-filter: blur(6px); opacity: .6; transition: opacity .25s, color .25s, border-color .25s;
+}
+.lien-cgu svg { width: 13px; height: 13px; }
+.lien-cgu:hover, .lien-cgu:focus-visible { opacity: 1; color: var(--or-vif); border-color: rgba(214, 176, 122, .4); }
