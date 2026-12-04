@@ -8,7 +8,7 @@ import { repondre } from "./assistant.js";
 import { etatVisite, evenements, lancerVisite, piloterVisite, type EvenementVisite, type ActionPilotage } from "./visite.js";
 import { rechercherInventions, listerCategories, type Filtres } from "./inventions.js";
 
-const PORT = Number(process.env.PORT ?? 3000);
+const PORT = Number(process.env.PORT ?? 80);
 const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dossierSite = path.join(racine, "public"); // seul ce dossier est servi au navigateur
 
