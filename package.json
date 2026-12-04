@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "inspector": "npx @modelcontextprotocol/inspector"
+    "inspector": "npx @modelcontextprotocol/inspector",
+    "test": "node --import tsx --test tests/interpretation.test.mjs tests/musee.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.24.0",

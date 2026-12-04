@@ -5,7 +5,7 @@
 .scene { position: absolute; inset: 0; }
 .scene[hidden] { display: none; }
 
-.scene-accueil { display: flex; flex-direction: column; justify-content: center; padding-bottom: 70px; /* place pour "Découvrir le musée" */ }
+.scene-accueil { display: flex; flex-direction: column; justify-content: center; padding-bottom: 24px; }
 .accueil-contenu {
   width: min(760px, 52vw);
   margin-left: clamp(20px, 11.8vw, 200px);
@@ -144,22 +144,8 @@ body.ecoute .micro-cercle { animation: micro-ecoute 1.4s ease-in-out infinite; b
   background: linear-gradient(145deg, var(--or-vif), var(--or-sombre)); color: #1b1626;
 }
 
-/* ---------------- "Découvrir le musée" ---------------- */
-.decouvrir {
-  position: absolute; left: 50%; bottom: clamp(16px, 3vh, 32px); transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  font-size: 13px; color: var(--creme); opacity: .85;
-  transition: opacity .3s ease;
-}
-.decouvrir:hover { opacity: 1; }
-.decouvrir > svg { width: 14px; height: 14px; margin-top: -6px; animation: rebond 2s ease-in-out infinite; }
-.decouvrir-souris { width: 22px; height: 34px; border: 1.5px solid rgba(241, 232, 218, .7); border-radius: 12px; position: relative; }
-.decouvrir-souris span { position: absolute; left: 50%; top: 7px; width: 2px; height: 7px; margin-left: -1px; border-radius: 2px; background: var(--creme); animation: molette 1.8s ease-in-out infinite; }
-
 @keyframes monte { from { opacity: 0; transform: translateY(18px); } }
 @keyframes micro-ecoute { 0%, 100% { box-shadow: 0 0 0 8px rgba(214, 176, 122, .12), 0 0 28px rgba(214, 176, 122, .4); } 50% { box-shadow: 0 0 0 16px rgba(214, 176, 122, .05), 0 0 44px rgba(214, 176, 122, .6); } }
-@keyframes rebond { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
-@keyframes molette { 0% { opacity: 0; transform: translateY(-2px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(8px); } }
 
 /* ---------------- Écrans moins hauts (portables) ---------------- */
 @media (max-height: 820px) {
@@ -186,7 +172,6 @@ body.ecoute .micro-cercle { animation: micro-ecoute 1.4s ease-in-out infinite; b
   body { overflow-y: auto; }
   .decor-voile { background: linear-gradient(180deg, rgba(11, 13, 28, .55) 0%, rgba(11, 13, 28, .85) 55%, rgba(11, 13, 28, .95) 100%); }
   .marque-sous-titre { display: none; }
-  .bouton-sans-ia span { display: none; }
   .scene-accueil { justify-content: flex-end; }
   .accueil-contenu { width: auto; margin: 0 18px 90px; padding-top: 40vh; }
   .demande { flex-direction: column; align-items: stretch; }
@@ -196,7 +181,7 @@ body.ecoute .micro-cercle { animation: micro-ecoute 1.4s ease-in-out infinite; b
   .micro-sous-titre { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body.pret .accueil-contenu > *, .panneau-filtre, .decouvrir > svg, .decouvrir-souris span { animation: none !important; }
+  body.pret .accueil-contenu > *, .panneau-filtre { animation: none !important; }
 }
 /* ---------------- Lien CGU (discret, en bas à droite) ---------------- */
 .lien-cgu {

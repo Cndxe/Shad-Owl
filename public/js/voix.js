@@ -14,11 +14,16 @@ let elevenLabsActif = true;    // passe à false si le serveur dit que la voix n
 let jeton = 0;                 // chaque nouvelle phrase invalide les précédentes
 let enCours = { type: null, fin: Promise.resolve() };
 let derniereNarration = 0;     // seule la présentation la plus récente sera lue
+let reconnaissance = null;     // écoute du micro en cours
 
 // Lance une phrase et note ce qui est en train de se dire ; libère la place une fois fini.
 function lancer(type, texte, monJeton) {
   const fin = prononcer(texte, monJeton).finally(() => {
-    if (enCours.fin === fin) enCours = { type: null, fin: Promise.resolve() };
+    if (enCours.fin === fin) {
+      enCours = { type: null, fin: Promise.resolve() };
+      // Shad'Owl a fini de parler et rien d'autre n'est prévu : la conversation peut reprendre
+      if (monJeton === jeton) window.dispatchEvent(new CustomEvent("shadowl:a-fini-de-parler"));
+    }
   });
   enCours = { type, fin };
   return fin;
@@ -79,20 +84,52 @@ export const voix = {
   /** true dès que le visiteur a parlé au micro : Shad'Owl lit alors aussi les inventions à voix haute. */
   narration: false,
 
-  /** Écoute une phrase et la renvoie en texte. Rejette si rien n'est compris. */
-  ecouter() {
+  /**
+   * Écoute une phrase et la renvoie en texte.
+   * surPartiel(texte) est appelé pendant que le visiteur parle (affichage en direct).
+   * Rejette avec erreur.code = "silence" si personne ne parle, "refuse" si le micro est bloqué, "arret" si on a coupé.
+   */
+  ecouter({ surPartiel } = {}) {
     return new Promise((resoudre, rejeter) => {
-      if (!Reconnaissance) return rejeter(new Error("Reconnaissance vocale indisponible dans ce navigateur."));
+      if (!Reconnaissance) return rejeter(Object.assign(new Error("Reconnaissance vocale indisponible dans ce navigateur."), { code: "absent" }));
       const r = new Reconnaissance();
+      reconnaissance = r;
       r.lang = "fr-FR";
-      r.interimResults = false;
+      r.interimResults = true;
       r.maxAlternatives = 1;
-      let trouve = false;
-      r.onresult = (e) => { trouve = true; resoudre(e.results[0][0].transcript); };
-      r.onerror = (e) => rejeter(new Error(e.error === "not-allowed" ? "Micro refusé." : "Je n'ai rien entendu."));
-      r.onend = () => { if (!trouve) rejeter(new Error("Je n'ai rien entendu.")); };
+      let final = "";
+      let dernierPartiel = "";
+      r.onresult = (e) => {
+        let partiel = "";
+        for (const res of e.results) {
+          if (res.isFinal) final = res[0].transcript;
+          else partiel += res[0].transcript;
+        }
+        dernierPartiel = partiel || final;
+        surPartiel?.(dernierPartiel);
+      };
+      r.onerror = (e) => {
+        const code = e.error === "not-allowed" || e.error === "service-not-allowed" ? "refuse" : e.error === "aborted" ? "arret" : "silence";
+        rejeter(Object.assign(new Error(code === "refuse" ? "Le micro est bloqué : autorisez-le dans le navigateur." : "Je n'ai rien entendu."), { code }));
+      };
+      r.onend = () => {
+        if (reconnaissance === r) reconnaissance = null;
+        const texte = (final || dernierPartiel).trim();
+        if (texte) resoudre(texte);
+        else rejeter(Object.assign(new Error("Je n'ai rien entendu."), { code: "silence" }));
+      };
       r.start();
     });
+  },
+
+  /** Coupe l'écoute en cours (clic sur le micro pendant qu'il écoute). */
+  arreterEcoute() {
+    reconnaissance?.abort();
+    reconnaissance = null;
+  },
+
+  get ecoute() {
+    return Boolean(reconnaissance);
   },
 
   /** Réponse de Shad'Owl : coupe ce qui est en cours. Se résout à la fin de la phrase. */

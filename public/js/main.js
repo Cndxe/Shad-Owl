@@ -14,6 +14,7 @@
 import { enregistrerScene, demarrerSur, allerA, sceneCourante } from "./scenes.js";
 import { ecouterVisite, surVisite } from "./visite.js";
 import { initialiserChouette, dire } from "./ui/chouette.js";
+import { reclamer, vientDuneDemande } from "./ui/conversation.js";
 import { sceneAccueil } from "./scenes/accueil.js";
 import { sceneInvention } from "./scenes/invention.js";
 
@@ -23,11 +24,12 @@ enregistrerScene("invention", sceneInvention);
 demarrerSur("accueil");
 
 // ---------- Visite : d'où que vienne l'action (chatbot, MCP, bouton), la page suit ----------
-surVisite("lancee", (etat) => allerA("invention", etat));
-surVisite("etape", (etat) => allerA("invention", etat));
+// _demande : la demande du visiteur en cours, dont la réponse servira d'introduction (une seule prise de parole)
+surVisite("lancee", (etat) => allerA("invention", { ...etat, _demande: reclamer() }));
+surVisite("etape", (etat) => allerA("invention", { ...etat, _demande: reclamer() }));
 surVisite("terminee", () => {
   if (sceneCourante() !== "accueil") allerA("accueil");
-  dire("Hou hou ! La visite est terminée. Où allons-nous maintenant ?");
+  if (!vientDuneDemande()) dire("La visite est terminée. Que voulez-vous découvrir maintenant ?");
 });
 ecouterVisite();
 

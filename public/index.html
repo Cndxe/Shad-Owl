@@ -16,6 +16,13 @@
 </head>
 <body>
 
+  <!-- Flou de mouvement horizontal (utilisé par l'animation "invention suivante") -->
+  <svg class="sr-only" aria-hidden="true" focusable="false">
+    <filter id="flou-cinetique" x="-30%" y="0" width="160%" height="100%" color-interpolation-filters="sRGB">
+      <feGaussianBlur id="flou-cinetique-force" stdDeviation="0 0"/>
+    </filter>
+  </svg>
+
   <!-- ============ ÉCRAN DE CHARGEMENT ============ -->
   <div id="chargement" class="chargement" role="status" aria-live="polite" aria-label="Chargement du musée">
     <div class="chargement-loader" aria-hidden="true">
@@ -82,11 +89,6 @@
       </span>
     </a>
 
-    <button class="bouton-sans-ia" id="bouton-sans-ia" type="button" aria-pressed="false"
-            title="Sans IA : les demandes sont comprises par des règles simples, rien n'est envoyé à un modèle d'IA.">
-      <span>Mode Sans IA</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3Z" fill="currentColor"/></svg>
-    </button>
   </header>
 
   <!-- ============ SCÈNES ============
@@ -173,6 +175,7 @@
       </div>
 
       <article class="cartel" id="cartel" aria-live="polite">
+        <img class="cartel-image" id="cartel-image" alt="" hidden>
         <div class="cartel-etiquettes">
           <span class="cartel-categorie" id="cartel-categorie"></span>
           <span class="cartel-futur" id="cartel-futur" hidden>Invention imaginée</span>

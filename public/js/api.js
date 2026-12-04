@@ -17,6 +17,17 @@ async function requete(url, options = {}) {
 
 let cacheInventions = null;
 
+// Identifiant de conversation (pour que Shad'Owl se souvienne des derniers échanges de cet onglet)
+function idSession() {
+  try {
+    let id = sessionStorage.getItem("shadowl.session");
+    if (!id) { id = crypto.randomUUID(); sessionStorage.setItem("shadowl.session", id); }
+    return id;
+  } catch {
+    return (idSession.secours ??= Math.random().toString(36).slice(2));
+  }
+}
+
 export const api = {
   /** Toutes les inventions du musée (mises en cache). */
   async inventions() {
@@ -28,7 +39,8 @@ export const api = {
   etatVisite: () => requete("/api/visite"),
 
   /** filtres : { nom, annee, categorie, periodeDebut, periodeFin, fictive } */
-  lancerVisite: (filtres, titre) => requete("/api/visite/lancer", { method: "POST", body: { filtres, titre } }),
+  /** depart (optionnel) : id de l'invention par laquelle commencer */
+  lancerVisite: (filtres, titre, depart) => requete("/api/visite/lancer", { method: "POST", body: { filtres, titre, depart } }),
 
   /** action : "suivant" | "precedent" | "aller_a" | "terminer" */
   piloterVisite: (action, id) => requete("/api/visite/piloter", { method: "POST", body: { action, id } }),
@@ -38,5 +50,5 @@ export const api = {
    * qui renvoie { reponse }. Tant qu'elle n'existe pas, l'appel échoue (404) et
    * js/assistant.js bascule sur la compréhension locale.
    */
-  assistant: (texte) => requete("/api/assistant", { method: "POST", body: { texte } }),
+  assistant: (texte) => requete("/api/assistant", { method: "POST", body: { texte, session: idSession() } }),
 };
