@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shad'Owl — Musée virtuel des inventions positives</title>
+  <meta name="description" content="Partez à la découverte des inventions qui ont amélioré notre quotidien, guidé par Shad'Owl.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/musee/fond-musee.jpg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/chargement.css">
+  <link rel="stylesheet" href="css/accueil.css">
+  <link rel="stylesheet" href="css/invention.css">
+</head>
+<body>
+
+  <!-- ============ ÉCRAN DE CHARGEMENT ============ -->
+  <div id="chargement" class="chargement" role="status" aria-live="polite" aria-label="Chargement du musée">
+    <div class="chargement-loader" aria-hidden="true">
+      <div class="chargement-anneau"></div>
+      <div class="chargement-arc"></div>
+      <div class="chargement-orbite"></div>
+      <div class="chargement-orbite lente"></div>
+      <img class="chargement-chouette" src="assets/shadowl/shadowl.png" alt="" draggable="false">
+    </div>
+    <p class="chargement-titre">Chargement du musée<span class="points"><span>.</span><span>.</span><span>.</span></span></p>
+    <div class="chargement-barre" aria-hidden="true"></div>
+  </div>
+
+  <!-- ============ DÉCOR (commun à toutes les scènes) ============
+       Le fond est dimensionné comme l'image (1672 x 941) : tout ce qui est
+       posé dessus (yeux, lumières, bulle) se place en % de l'image et suit
+       donc le recadrage, quelle que soit la taille de l'écran. -->
+  <div class="decor" aria-hidden="true">
+    <div class="decor-cadre decor-accueil" id="decor-cadre">
+      <div class="decor-parallaxe" id="decor-parallaxe">
+        <img class="decor-image" src="assets/musee/fond-musee.jpg" alt="" draggable="false" id="decor-image">
+        <img class="chouette-paupieres" src="assets/musee/yeux-fermes.png" alt="" draggable="false" id="chouette-paupieres">
+        <span class="lueur lueur-ampoule"></span>
+        <span class="lueur lueur-suspension"></span>
+        <span class="lueur lueur-sphere"></span>
+        <span class="eclat eclat-medaillon"></span>
+        <span class="eclat eclat-oeil-g"></span>
+        <span class="eclat eclat-oeil-d"></span>
+        <span class="chouette-ecoute" id="chouette-ecoute"></span>
+      </div>
+    </div>
+    <!-- Décor de la salle d'exposition : une seule vitrine, au centre.
+         L'hologramme est posé DANS la vitrine (positions en % de l'image 1776 x 1000). -->
+    <div class="decor-cadre decor-salle" id="decor-salle">
+      <div class="decor-parallaxe">
+        <img class="decor-image" src="assets/musee/salle-vitrine.jpg" alt="" draggable="false">
+        <span class="vitrine-faisceau"></span>
+        <div class="vitrine-hologramme" id="vitrine-hologramme"></div>
+      </div>
+    </div>
+    <canvas class="decor-poussiere" id="decor-poussiere"></canvas>
+    <div class="decor-voile"></div>
+  </div>
+
+  <!-- Bulle de Shad'Owl : placée près de sa tête (voir js/ui/chouette.js) -->
+  <div class="bulle" id="bulle" role="status" aria-live="polite" hidden>
+    <p class="bulle-texte" id="bulle-texte"></p>
+  </div>
+
+  <!-- ============ EN-TÊTE ============ -->
+  <header class="entete">
+    <a class="marque" href="/" aria-label="Shad'Owl, retour à l'accueil">
+      <svg class="marque-logo" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M10 14 L20 22 Q32 16 44 22 L54 14 L52 32 Q52 50 32 54 Q12 50 12 32 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="23" cy="33" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <circle cx="41" cy="33" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <circle cx="23" cy="33" r="3" fill="currentColor"/>
+        <circle cx="41" cy="33" r="3" fill="currentColor"/>
+        <path d="M29 42 L32 47 L35 42 Z" fill="currentColor"/>
+      </svg>
+      <span class="marque-texte">
+        <span class="marque-nom">Shad’Owl</span>
+        <span class="marque-sous-titre">Musée virtuel des inventions positives</span>
+      </span>
+    </a>
+
+    <button class="bouton-sans-ia" id="bouton-sans-ia" type="button" aria-pressed="false"
+            title="Sans IA : les demandes sont comprises par des règles simples, rien n'est envoyé à un modèle d'IA.">
+      <span>Mode Sans IA</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3Z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <!-- ============ SCÈNES ============
+       Chaque scène est une <section data-scene="…">. Le gestionnaire
+       (js/scenes.js) en affiche une à la fois et joue une transition
+       entre deux scènes (js/transitions.js). Ajouter une scène =
+       une section ici + un module dans js/scenes/. -->
+  <main id="scenes">
+
+    <!-- ---------- Accueil ---------- -->
+    <section class="scene scene-accueil" data-scene="accueil" aria-labelledby="accueil-titre">
+      <div class="accueil-contenu">
+        <p class="surtitre">Explorez <span>•</span> Découvrez <span>•</span> Apprenez</p>
+        <h1 class="accueil-titre" id="accueil-titre">Quand l’humanité <br>invente un monde <br><em>meilleur.</em></h1>
+        <p class="accueil-intro">
+          Partez à la découverte des inventions qui ont amélioré notre quotidien,
+          guidé par <strong>Shad’Owl</strong>, votre hibou explorateur.
+        </p>
+
+        <div class="carte-demande">
+          <form class="demande" id="demande" autocomplete="off">
+            <button class="micro" id="micro" type="button" aria-label="Parler à Shad'Owl">
+              <span class="micro-cercle">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z" fill="currentColor"/></svg>
+              </span>
+              <span class="micro-titre">Parlez à Shad’Owl</span>
+              <span class="micro-sous-titre">ou écrivez votre demande…</span>
+            </button>
+            <span class="demande-separateur" aria-hidden="true"></span>
+            <div class="demande-champ">
+              <label class="sr-only" for="demande-texte">Votre demande à Shad'Owl</label>
+              <input id="demande-texte" name="texte" type="text" placeholder="Ex. : Parle-moi du vaccin" maxlength="300">
+              <button class="envoyer" type="submit" aria-label="Envoyer la demande">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </form>
+
+          <div class="filtres">
+            <span class="filtres-titre">Filtres rapides :</span>
+            <button class="filtre" type="button" data-filtre="invention">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              Par invention
+            </button>
+            <button class="filtre" type="button" data-filtre="annee">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.6"/></svg>
+              Par année
+            </button>
+            <button class="filtre" type="button" data-filtre="categorie">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.5" fill="currentColor"/></svg>
+              Par catégorie
+            </button>
+            <button class="filtre" type="button" data-filtre="periode">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              Par période
+            </button>
+          </div>
+
+          <!-- Panneau rempli par js/ui/filtres.js selon le filtre choisi -->
+          <div class="panneau-filtre" id="panneau-filtre" hidden></div>
+        </div>
+      </div>
+
+      <button class="decouvrir" id="decouvrir" type="button">
+        <span class="decouvrir-souris" aria-hidden="true"><span></span></span>
+        <span>Découvrir le musée</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </section>
+
+    <!-- ---------- Invention ----------
+         Une invention par vitrine. js/scenes/invention.js remplit cette scène
+         à chaque étape de la visite (état complet reçu du serveur). -->
+    <section class="scene scene-invention" data-scene="invention" aria-labelledby="invention-nom" hidden>
+      <div class="invention-haut">
+        <p class="invention-visite" id="invention-visite"></p>
+        <ol class="invention-progression" id="invention-progression" aria-label="Étapes de la visite"></ol>
+      </div>
+
+      <article class="cartel" id="cartel" aria-live="polite">
+        <div class="cartel-etiquettes">
+          <span class="cartel-categorie" id="cartel-categorie"></span>
+          <span class="cartel-futur" id="cartel-futur" hidden>Invention imaginée</span>
+        </div>
+        <p class="cartel-annee" id="cartel-annee"></p>
+        <h2 class="cartel-nom" id="invention-nom"></h2>
+        <p class="cartel-description" id="cartel-description"></p>
+      </article>
+
+      <nav class="invention-commandes" aria-label="Navigation dans la visite">
+        <button type="button" class="commande" data-pilotage="precedent" aria-label="Invention précédente">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="commande commande-principale" data-pilotage="suivant">
+          Suivante
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="commande commande-discrete" data-pilotage="terminer">Terminer la visite</button>
+      </nav>
+
+      <!-- Shad'Owl accompagne la visite (sprites animés) ; un clic = lui parler -->
+      <button type="button" class="guide" id="guide" aria-label="Parler à Shad'Owl">
+        <span class="guide-halo" aria-hidden="true"></span>
+        <img class="guide-pose on" data-pose="idle" src="assets/shadowl/shadowl.png" alt="">
+        <img class="guide-pose" data-pose="blink" src="assets/shadowl/shadowl-blink.png" alt="">
+        <img class="guide-pose" data-pose="left" src="assets/shadowl/shadowl-look-left.png" alt="">
+        <img class="guide-pose" data-pose="right" src="assets/shadowl/shadowl-look-right.png" alt="">
+        <span class="guide-micro" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z" fill="currentColor"/></svg>
+        </span>
+      </button>
+    </section>
+
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

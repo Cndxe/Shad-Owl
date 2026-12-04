@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Debug visite — Shad'Owl</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0e1420; color: #e6ebf5; max-width: 720px; margin: 40px auto; padding: 0 20px; }
+    .muted { color: #8a93a6; }
+    .carte { border: 1px solid #2a3350; border-radius: 8px; padding: 20px; margin: 16px 0; }
+    .fictive { color: #e8b84a; }
+    ol li.courante { font-weight: 600; color: #8fb8ff; }
+    pre { background: #070a12; padding: 12px; border-radius: 6px; overflow: auto; font-size: 12px; max-height: 240px; }
+  </style>
+</head>
+<body>
+  <!-- Page de test, PAS la vraie page de visite : elle montre comment écouter Shad'Owl. -->
+  <h1>Debug de la visite</h1>
+  <p class="muted">Connexion : <span id="statut">…</span></p>
+
+  <div class="carte" id="visite"><p class="muted">Aucune visite en cours. Appelle lancer_visite depuis l'Inspector.</p></div>
+
+  <h3>Dernier événement reçu</h3>
+  <pre id="brut">—</pre>
+
+  <script>
+    const statut = document.getElementById("statut");
+    const zone = document.getElementById("visite");
+    const brut = document.getElementById("brut");
+
+    function afficher({ type, etat }) {
+      brut.textContent = JSON.stringify({ type, etat }, null, 2);
+      if (!etat.active || !etat.invention) {
+        zone.innerHTML = '<p class="muted">Aucune visite en cours.</p>';
+        return;
+      }
+      const i = etat.invention;
+      zone.innerHTML = `
+        <p class="muted">${etat.titre} · étape ${etat.index + 1} / ${etat.total}</p>
+        <h2>${i.nom} <small>(${i.annee})</small> ${i.fictive ? '<span class="fictive">· imaginée</span>' : ""}</h2>
+        <p class="muted">${i.categorie}</p>
+        <p>${i.description}</p>
+        <ol>${etat.etapes.map((e, k) => `<li class="${k === etat.index ? "courante" : ""}">${e.nom} (${e.annee})</li>`).join("")}</ol>`;
+    }
+
+    // Le navigateur abandonne tout seul si le serveur a répondu une erreur (ex. serveur redémarré) :
+    // dans ce cas on recrée la connexion nous-mêmes.
+    function connecter() {
+      const flux = new EventSource("/api/visite/evenements");
+      flux.onopen = () => (statut.textContent = "connecté");
+      flux.onerror = () => {
+        statut.textContent = "déconnecté, nouvel essai…";
+        if (flux.readyState === EventSource.CLOSED) setTimeout(connecter, 2000);
+      };
+      flux.addEventListener("visite", (e) => afficher(JSON.parse(e.data)));
+    }
+    connecter();
+  </script>
+</body>
+</html>
