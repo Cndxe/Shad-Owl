@@ -2,7 +2,7 @@
 //
 // 1. Mode normal : on envoie la phrase au chatbot (POST /api/assistant, LLM + MCP, à brancher).
 //    Le chatbot lance / pilote lui-même la visite via les outils MCP et renvoie sa réponse.
-// 2. Si le chatbot n'existe pas encore, ne répond pas, ou en "Mode Sans IA" :
+// 2. Si le chatbot n'est pas configuré (pas de clé API) ou ne répond pas :
 //    compréhension locale par règles simples (catégories, années, "futur", noms d'inventions…).
 //
 // Dans les deux cas, la page change de scène grâce aux événements de visite (js/visite.js),

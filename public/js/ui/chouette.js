@@ -64,7 +64,8 @@ async function animerGuide() {
 
 // ---------------- Parallaxe ----------------
 function parallaxe() {
-  const calques = document.querySelectorAll(".decor-parallaxe");
+  // Seulement la salle d'exposition : à l'accueil, l'image ne bouge pas (seule la chouette s'anime)
+  const calques = document.querySelectorAll(".decor-salle .decor-parallaxe");
   if (!calques.length || calme() || matchMedia("(pointer: coarse)").matches) return;
   window.addEventListener("pointermove", (e) => {
     const x = e.clientX / innerWidth - 0.5;

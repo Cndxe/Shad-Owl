@@ -5,6 +5,7 @@ import { api } from "../api.js";
 import { dire } from "../ui/chouette.js";
 import { voix } from "../voix.js";
 import { ecouterEtTraiter } from "../ui/dialogue.js";
+import { glisserEtape } from "../transitions.js";
 
 // Hologramme affiché dans la vitrine, selon la catégorie (dessins au trait, couleur = currentColor).
 // Quand les inventions auront leur propre image (champ "image"), elle remplacera l'icône.
@@ -23,6 +24,7 @@ const ICONES = {
 
 const $ = (id) => document.getElementById(id);
 let presentee = null;      // id de l'invention déjà présentée (évite de répéter)
+let indexAffiche = -1;     // position affichée, pour savoir dans quel sens on avance
 let branche = false;
 
 function rejouer(element) {
@@ -31,9 +33,10 @@ function rejouer(element) {
   element.classList.add("change");
 }
 
-function remplir(etat) {
+function remplir(etat, { animerApparition = true } = {}) {
   const i = etat?.invention;
   if (!i) return;
+  indexAffiche = etat.index;
 
   $("invention-visite").textContent = etat.titre;
   $("invention-progression").innerHTML = etat.etapes
@@ -53,7 +56,7 @@ function remplir(etat) {
   document.querySelector('[data-pilotage="precedent"]').disabled = etat.index === 0;
   document.querySelector('[data-pilotage="suivant"]').disabled = etat.index >= etat.total - 1;
 
-  if (presentee !== i.id) {
+  if (animerApparition && presentee !== i.id) {
     rejouer($("cartel"));
     rejouer(hologramme);
   }
@@ -96,11 +99,20 @@ export const sceneInvention = {
     remplir(etat);
   },
   apresEntree: presenter,
-  mettreAJour(etat) {
-    remplir(etat);
+  async mettreAJour(etat) {
+    const i = etat?.invention;
+    if (!i) return;
+    if (presentee !== i.id && indexAffiche !== -1 && etat.index !== indexAffiche) {
+      // Autre invention : la salle file avec un flou de mouvement (vers la gauche si on avance)
+      const sens = etat.index > indexAffiche ? 1 : -1;
+      await glisserEtape({ sens, changer: () => remplir(etat, { animerApparition: false }) });
+    } else {
+      remplir(etat);
+    }
     presenter(etat);
   },
   sortir() {
     presentee = null;
+    indexAffiche = -1;
   },
 };

@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { creerServeurMcp } from "./mcp.js";
+import { repondre } from "./assistant.js";
 import { etatVisite, evenements, lancerVisite, piloterVisite, type EvenementVisite, type ActionPilotage } from "./visite.js";
 import { rechercherInventions, listerCategories, type Filtres } from "./inventions.js";
 
@@ -135,9 +136,34 @@ app.post("/api/voix", async (req, res) => {
   }
 });
 
-// Chatbot Shad'Owl (LLM + MCP) : à brancher ici. Tant qu'il n'existe pas, la page
-// utilise sa compréhension locale (public/js/assistant.js).
-// app.post("/api/assistant", async (req, res) => { … res.json({ reponse }) });
+// Chatbot Shad'Owl : Claude (clé ANTHROPIC_API_KEY du .env) + nos outils MCP (src/assistant.ts).
+// Sans clé : 503, et la page utilise sa compréhension locale (public/js/assistant.js).
+const appelsParIp = new Map<string, number[]>();
+const LIMITE_PAR_MINUTE = 15; // protège tes crédits API si le site est public
+app.post("/api/assistant", async (req, res) => {
+  const ip = req.ip ?? "inconnu";
+  const maintenant = Date.now();
+  const recents = (appelsParIp.get(ip) ?? []).filter((t) => maintenant - t < 60_000);
+  if (recents.length >= LIMITE_PAR_MINUTE) {
+    res.status(429).json({ erreur: "Trop de questions d'un coup, Shad'Owl reprend son souffle." });
+    return;
+  }
+  appelsParIp.set(ip, [...recents, maintenant]);
+
+  const texte = typeof req.body?.texte === "string" ? req.body.texte.trim().slice(0, 300) : "";
+  const session = typeof req.body?.session === "string" ? req.body.session.slice(0, 64) : ip;
+  if (!texte) {
+    res.status(400).json({ erreur: "Demande vide." });
+    return;
+  }
+  try {
+    res.json({ reponse: await repondre(texte, session, PORT) });
+  } catch (e) {
+    const err = e as Error & { statut?: number; detail?: string };
+    if (err.statut !== 503) console.error("Assistant :", err.message, err.detail ?? "");
+    res.status(err.statut === 503 ? 503 : 502).json({ erreur: err.message });
+  }
+});
 
 // État actuel (à lire au chargement de la page).
 app.get("/api/visite", (_req, res) => {
